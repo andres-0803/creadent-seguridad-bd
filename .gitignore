@@ -1,0 +1,7 @@
+docs/
+design_ref/
+scripts_seguridad/
+app/venv/
+__pycache__/
+*.pyc
+.env
