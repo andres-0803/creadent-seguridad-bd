@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CreaDent — Inicio de Sesión</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'clinical-blue': '#0284C7',
+        'clinical-blue-hover': '#006398',
+        'clinical-blue-tint': '#E7F2FF',
+        'on-clinical-blue-tint': '#004B73',
+        'teal-accent': '#0D9488',
+        'teal-tint': '#F2FFFC',
+        'teal-badge': '#E6F4F1',
+        'on-teal-tint': '#005049',
+        'canvas-bg': '#F8FAFC',
+        'surface': '#FFFFFF',
+        'surface-subtle': '#F1F5F9',
+        'on-surface': '#0F172A',
+        'on-surface-muted': '#475569',
+        'on-surface-subtle': '#627188',
+        'text-inverse': '#FFFFFF',
+        'outline': '#CBD5E1',
+        'outline-subtle': '#E2E8F0',
+        'error-surface': '#FEF2F2',
+        'on-error-surface': '#991B1B',
+        'error-border': '#FECACA',
+        'error-icon': '#DC2626',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'card-pad': '36px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Mulish"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-md': ['26px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'mono-xs': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+      },
+    },
+  },
+};
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Mulish:wght@600;700&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-canvas-bg text-on-surface font-body antialiased">
+  <main class="min-h-screen w-full flex flex-col items-center justify-center p-page-margin bg-canvas-bg">
+    <article class="w-full max-w-[440px] bg-surface border border-outline-subtle rounded-lg p-card-pad shadow-[0_10px_25px_-5px_rgba(15,23,42,0.06),0_4px_10px_-6px_rgba(15,23,42,0.04)]">
+      <!-- Encabezado CreaDent -->
+      <header class="flex flex-col items-center text-center gap-gutter-sm mb-gutter-xl">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-md bg-teal-tint border border-outline-subtle">
+          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logotipo de CreaDent" role="img">
+            <path d="M20 3.5L7.5 8.5V18.2C7.5 26.4 12.8 33.7 20 36.5C27.2 33.7 32.5 26.4 32.5 18.2V8.5L20 3.5Z" stroke="#0284C7" stroke-width="2.2" stroke-linejoin="round" fill="#FFFFFF"></path>
+            <path d="M15.2 13.5C13.6 13.5 12.4 14.8 12.4 16.5C12.4 18.6 13.5 20.5 14.1 22.8C14.6 24.8 15.1 27.2 16.2 27.2C17.2 27.2 17.6 25.1 18.4 23.8C18.9 23.0 19.4 22.7 20 22.7C20.6 22.7 21.1 23.0 21.6 23.8C22.4 25.1 22.8 27.2 23.8 27.2C24.9 27.2 25.4 24.8 25.9 22.8C26.5 20.5 27.6 18.6 27.6 16.5C27.6 14.8 26.4 13.5 24.8 13.5C23.5 13.5 22.4 14.3 21.3 14.5C20.5 14.7 19.5 14.7 18.7 14.5C17.6 14.3 16.5 13.5 15.2 13.5Z" fill="#0D9488" fill-opacity="0.16" stroke="#0D9488" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-headline-md text-on-surface tracking-tight">CreaDent</h1>
+          <p class="font-body text-body-sm text-on-surface-muted text-pretty">Sistema de Gestión Clínica</p>
+        </div>
+      </header>
+
+      <!-- Formulario de acceso real con rol PostgreSQL -->
+      <form method="post" action="{{ url_for('login') }}" class="flex flex-col gap-gutter-md">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <label class="flex flex-col gap-gutter-xs w-full">
+          <span class="font-label text-label-md text-on-surface">Usuario</span>
+          <input type="text" name="username" value="{{ username_val or '' }}" required autocomplete="username" placeholder="ej. dr_perez, admin_clinica, auditor" class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-subtle focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none transition-colors duration-state-change">
+        </label>
+
+        <div class="flex flex-col gap-gutter-xs w-full">
+          <label for="password-input" class="font-label text-label-md text-on-surface">Contraseña</label>
+          <div class="relative flex items-center">
+            <input id="password-input" type="password" name="password" required autocomplete="current-password" placeholder="Ingresa tu contraseña" class="w-full rounded border border-outline bg-surface pl-gutter-md pr-10 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-subtle focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none transition-colors duration-state-change">
+            <button id="toggle-password-btn" type="button" aria-label="Mostrar contraseña" aria-pressed="false" class="absolute right-2 inline-flex items-center justify-center p-gutter-xs rounded-sm text-on-surface-subtle hover:text-on-surface hover:bg-surface-subtle transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-blue">
+              <span id="toggle-password-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-gutter-xs">
+          <button type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md px-gutter-lg py-gutter-sm min-h-[44px] rounded transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-blue focus-visible:ring-offset-2">
+            <span>Iniciar Sesión</span>
+          </button>
+        </div>
+
+        {% if error_msg %}
+        <div role="alert" class="flex items-start gap-gutter-sm w-full rounded-sm border border-error-border bg-error-surface px-gutter-md py-gutter-sm text-on-error-surface">
+          <span class="material-symbols-outlined text-[18px] text-error-icon shrink-0 mt-0.5" aria-hidden="true">error</span>
+          <span class="font-body text-body-sm text-on-error-surface text-pretty">{{ error_msg }}</span>
+        </div>
+        {% endif %}
+
+        {% with alerts = get_flashed_messages(category_filter=['pg_alert']) %}
+          {% for alert in alerts %}
+          <div role="alert" class="flex items-start gap-gutter-sm w-full rounded-sm border border-error-border bg-error-surface px-gutter-md py-gutter-sm text-on-error-surface">
+            <span class="material-symbols-outlined text-[18px] text-error-icon shrink-0 mt-0.5" aria-hidden="true">error</span>
+            <span class="font-body text-body-sm text-on-error-surface text-pretty">{{ alert.mensaje }}</span>
+          </div>
+          {% endfor %}
+        {% endwith %}
+      </form>
+
+      <footer class="mt-gutter-lg pt-gutter-md border-t border-outline-subtle flex items-center justify-center gap-gutter-xs text-center">
+        <span class="material-symbols-outlined text-[16px] text-teal-accent" aria-hidden="true">verified_user</span>
+        <span class="font-mono text-mono-xs text-on-surface-subtle">Conexión cifrada SCRAM-SHA-256 · BD creadent</span>
+      </footer>
+    </article>
+  </main>
+
+  <script>
+    (function () {
+      var toggleBtn = document.getElementById('toggle-password-btn');
+      var passwordInput = document.getElementById('password-input');
+      var toggleIcon = document.getElementById('toggle-password-icon');
+      if (!toggleBtn || !passwordInput || !toggleIcon) return;
+
+      toggleBtn.addEventListener('click', function () {
+        var isHidden = passwordInput.type === 'password';
+        passwordInput.type = isHidden ? 'text' : 'password';
+        toggleIcon.textContent = isHidden ? 'visibility_off' : 'visibility';
+        toggleBtn.setAttribute('aria-pressed', String(isHidden));
+        toggleBtn.setAttribute('aria-label', isHidden ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      });
+    })();
+  </script>
+</body>
+</html>

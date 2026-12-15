@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}CreaDent — Insumos de Laboratorio Externo{% endblock %}
+
+{% block content %}
+<section class="flex flex-wrap items-center justify-between gap-gutter-md">
+  <h1 class="font-headline text-headline-md text-on-surface">Insumos y Prótesis — Laboratorio Remoto</h1>
+
+  {% if fdw_pendiente %}
+  <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-warning-surface border border-warning-border text-on-warning-surface font-label text-label-sm">
+    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">cloud_off</span>
+    <span>Enlace FDW pendiente (Fase VM 2)</span>
+  </span>
+  {% else %}
+  <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-teal-badge text-on-teal-tint font-label text-label-sm">
+    <span class="material-symbols-outlined text-[16px] text-teal-accent" aria-hidden="true">cloud_done</span>
+    <span>Conectado en vivo vía PostgreSQL FDW (Solo Lectura)</span>
+  </span>
+  {% endif %}
+</section>
+
+<article class="bg-surface border border-outline-subtle rounded-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-outline-subtle bg-canvas-bg">
+          <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-on-surface-muted">Código</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted">Insumo / Prótesis</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted">Stock Disponible</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted text-right">Unidad / Precio</th>
+          <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-on-surface-muted text-right">Acción (Prueba FDW)</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline-subtle">
+        {% for item in insumos %}
+        <tr class="hover:bg-canvas-bg transition-colors duration-state-change">
+          <td class="px-gutter-lg py-gutter-md font-mono text-mono-xs text-on-surface-muted tabular-nums">{{ item.codigo }}</td>
+          <td class="px-gutter-md py-gutter-md font-label text-label-md text-on-surface">{{ item.nombre }}</td>
+          <td class="px-gutter-md py-gutter-md">
+            {% if item.stock <= 5 %}
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-surface border border-warning-border text-on-warning-surface font-label text-label-sm tabular-nums">
+              {{ item.stock }} {{ item.unidad or 'unidades' }}
+            </span>
+            {% else %}
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-surface border border-success-border text-on-success-surface font-label text-label-sm tabular-nums">
+              {{ item.stock }} {{ item.unidad or 'unidades' }}
+            </span>
+            {% endif %}
+          </td>
+          <td class="px-gutter-md py-gutter-md font-mono text-mono-xs text-on-surface text-right tabular-nums">
+            {% if item.precio_unitario is defined and item.precio_unitario is not none %}
+              Bs. {{ '%.2f'|format(item.precio_unitario) }}
+            {% else %}
+              {{ item.unidad or '-' }}
+            {% endif %}
+          </td>
+          <td class="px-gutter-lg py-gutter-md text-right">
+            {% if user_ctx and user_ctx.es_auditor %}
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-surface-subtle text-on-surface-muted font-label text-label-sm">Solo lectura</span>
+            {% else %}
+            <form method="post" action="{{ url_for('ajustar_insumo', insumo_id=item.id) }}" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="px-gutter-md py-gutter-xs rounded-sm border border-error-border text-on-error-surface hover:bg-error-surface font-label text-label-sm transition-colors duration-state-change">
+                Solicitar ajuste (UPDATE)
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-muted">
+            {% if fdw_pendiente %}
+              La tabla foránea <code class="font-mono text-mono-xs">odonto.insumos_remotos</code> se habilitará en la Fase 3 al enlazar VM 2 (<code class="font-mono text-mono-xs">srv-lab-remoto</code>) con <code class="font-mono text-mono-xs">postgres_fdw</code>.
+            {% else %}
+              No hay insumos remotos disponibles.
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</article>
+{% endblock %}

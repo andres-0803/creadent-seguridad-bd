@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS odonto.auditoria (
     ip_cliente    INET,
     tabla         VARCHAR(64) NOT NULL,
     operacion     VARCHAR(20) NOT NULL
-                              CHECK (operacion IN ('INSERT', 'UPDATE', 'DELETE', 'DESCIFRADO')),
+                              CHECK (operacion IN ('INSERT', 'UPDATE', 'DELETE', 'DESCIFRADO', 'CIFRADO')),
     registro_id   INT,
     datos_antes   JSONB,
     datos_despues JSONB

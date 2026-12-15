@@ -81,6 +81,41 @@ tratamientos_num AS (
     SELECT id, costo, ROW_NUMBER() OVER (ORDER BY id) AS rn,
            COUNT(*) OVER () AS total_t
     FROM odonto.tratamientos
+),
+diag_catalogo AS (
+    SELECT
+        ARRAY['11','14','16','21','24','26','35','36','37','38','45','46','47','48'] AS piezas,
+        ARRAY[
+            'Cancelación anticipada solicitada por el paciente por motivo laboral.',
+            'Reprogramación solicitada por cuadro gripal febril del paciente.',
+            'Inasistencia sin aviso previo; se deja constancia para reagendamiento.',
+            'Paciente pospone procedimiento por viaje imprevisto.',
+            'Cita cancelada tras ajuste de horario con recepción clínica.'
+        ] AS diag_cancelada,
+        ARRAY[
+            'Evaluación inicial por sensibilidad térmica al frío en pieza ',
+            'Control radiográfico periapical programado para pieza ',
+            'Preparación preoperatoria y valoración periodontal en pieza ',
+            'Seguimiento de ajuste oclusal pendiente en pieza ',
+            'Revisión de cementado provisional y adaptación marginal en pieza ',
+            'Control postoperatorio a los 7 días de intervención en pieza ',
+            'Valoración de apiñamiento anterior y arco inferior desde pieza ',
+            'Planificación de rehabilitación coronaria sobre pieza '
+        ] AS diag_pendiente,
+        ARRAY[
+            'Profilaxis ultrasónica y pulido coronal completo; encía sin sangrado en sector de pieza ',
+            'Caries dentinaria profunda removida y restaurada con resina fotocurada en pieza ',
+            'Pulpitis irreversible tratada; instrumentación biomecánica y obturación en pieza ',
+            'Retiro de cálculo subgingival e instrucción de técnica de Bass modificada junto a pieza ',
+            'Exodoncia atraumática completada con hemostasia adecuada en zona de pieza ',
+            'Tallado y toma de impresión definitiva con silicona de adición para corona en pieza ',
+            'Cambio de arco NiTi 0.016 y ligaduras elásticas; evolución ortodóncica favorable en pieza ',
+            'Sellado oclusal preventivo aplicado sin interferencias de mordida en pieza ',
+            'Desensibilización con barniz fluorado al 5%; disminución notable de molestia en pieza ',
+            'Drenaje y medicación intraconducto con hidróxido de calcio completados en pieza ',
+            'Cementación definitiva con ionómero modificado verificando contactos proximales en pieza ',
+            'Desgaste selectivo y alivio oclusal realizados con buena respuesta clínica en pieza '
+        ] AS diag_atendida
 )
 INSERT INTO odonto.citas_historiales (
     paciente_id, odontologo_id, tratamiento_id, fecha_cita, estado, diagnostico, costo_final
@@ -101,15 +136,17 @@ SELECT
         WHEN 1 THEN 'PENDIENTE'
         ELSE 'ATENDIDA'
     END AS estado,
-    CASE (g % 4)
-        WHEN 0 THEN 'Control preventivo sin complicaciones; placa bacteriana leve.'
-        WHEN 1 THEN 'Sensibilidad térmica en pieza posterior; seguimiento programado.'
-        WHEN 2 THEN 'Caries dentinaria tratada y sellada satisfactoriamente.'
-        ELSE        'Evolución favorable; se refuerza técnica de higiene oral.'
+    CASE (g % 5)
+        WHEN 0 THEN d.diag_cancelada[((g - 1) % array_length(d.diag_cancelada, 1)) + 1]
+        WHEN 1 THEN d.diag_pendiente[((g - 1) % array_length(d.diag_pendiente, 1)) + 1]
+                    || d.piezas[((g * 3) % array_length(d.piezas, 1)) + 1] || '.'
+        ELSE        d.diag_atendida[((g - 1) % array_length(d.diag_atendida, 1)) + 1]
+                    || d.piezas[((g * 5) % array_length(d.piezas, 1)) + 1] || '.'
     END AS diagnostico,
     CASE WHEN (g % 5) = 0 THEN 0.00 ELSE t.costo END AS costo_final
 FROM generate_series(1, 200) AS g
 JOIN tratamientos_num t ON t.rn = ((g - 1) % t.total_t) + 1
+CROSS JOIN diag_catalogo d
 WHERE NOT EXISTS (SELECT 1 FROM odonto.citas_historiales);
 
 -- 6. Poblado de la bóveda clínica cifrada (120 antecedentes médicos sensibles)

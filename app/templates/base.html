@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}CreaDent — Sistema de Gestión Clínica{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'clinical-blue': '#0284C7',
+        'clinical-blue-hover': '#006398',
+        'clinical-blue-tint': '#E7F2FF',
+        'on-clinical-blue-tint': '#004B73',
+        'teal-accent': '#0D9488',
+        'teal-tint': '#F2FFFC',
+        'teal-badge': '#E6F4F1',
+        'on-teal-tint': '#005049',
+        'canvas-bg': '#F8FAFC',
+        'surface': '#FFFFFF',
+        'surface-subtle': '#F1F5F9',
+        'on-surface': '#0F172A',
+        'on-surface-muted': '#475569',
+        'on-surface-subtle': '#627188',
+        'text-inverse': '#FFFFFF',
+        'outline': '#CBD5E1',
+        'outline-subtle': '#E2E8F0',
+        'success-surface': '#ECFDF5',
+        'on-success-surface': '#065F46',
+        'success-border': '#A7F3D0',
+        'warning-surface': '#FFFBEB',
+        'on-warning-surface': '#92400E',
+        'warning-border': '#FDE68A',
+        'audit-surface': '#F3E8FF',
+        'on-audit-surface': '#6B21A8',
+        'audit-border': '#D8B4FE',
+        'error-surface': '#FEF2F2',
+        'on-error-surface': '#991B1B',
+        'error-border': '#FECACA',
+        'error-icon': '#DC2626',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'card-pad': '36px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Mulish"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-sm': ['36px', { lineHeight: '40px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'display-sm-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['26px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'title-sm': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-xs': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Mulish:wght@600;700&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-canvas-bg text-on-surface font-body antialiased">
+  <div class="min-h-screen w-full flex flex-col bg-canvas-bg">
+    <!-- Barra de navegación superior fija -->
+    <header class="sticky top-0 z-30 w-full bg-surface border-b border-outline-subtle">
+      <div class="max-w-[1280px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-sm">
+        <!-- Logo CreaDent (Diente + Escudo) -->
+        <a href="{{ url_for('dashboard') }}" class="flex items-center gap-gutter-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-blue rounded-sm">
+          <div class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-teal-tint border border-outline-subtle">
+            <svg width="24" height="24" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M20 3.5L7.5 8.5V18.2C7.5 26.4 12.8 33.7 20 36.5C27.2 33.7 32.5 26.4 32.5 18.2V8.5L20 3.5Z" stroke="#0284C7" stroke-width="2.4" stroke-linejoin="round" fill="#FFFFFF"></path>
+              <path d="M15.2 13.5C13.6 13.5 12.4 14.8 12.4 16.5C12.4 18.6 13.5 20.5 14.1 22.8C14.6 24.8 15.1 27.2 16.2 27.2C17.2 27.2 17.6 25.1 18.4 23.8C18.9 23.0 19.4 22.7 20 22.7C20.6 22.7 21.1 23.0 21.6 23.8C22.4 25.1 22.8 27.2 23.8 27.2C24.9 27.2 25.4 24.8 25.9 22.8C26.5 20.5 27.6 18.6 27.6 16.5C27.6 14.8 26.4 13.5 24.8 13.5C23.5 13.5 22.4 14.3 21.3 14.5C20.5 14.7 19.5 14.7 18.7 14.5C17.6 14.3 16.5 13.5 15.2 13.5Z" fill="#0D9488" fill-opacity="0.16" stroke="#0D9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+          <span class="font-headline text-title-sm text-on-surface tracking-tight">CreaDent</span>
+        </a>
+
+        <!-- Menú dinámico según rol real en PostgreSQL (pg_has_role) -->
+        {% set is_patients = active_endpoint in ['pacientes', 'ficha_paciente'] %}
+        <nav aria-label="Navegación principal" class="hidden lg:flex items-center gap-gutter-xs">
+          <a href="{{ url_for('dashboard') }}" {% if active_endpoint == 'dashboard' %}aria-current="page"{% endif %}
+             class="px-3 py-gutter-sm rounded-sm font-label text-label-md transition-colors duration-state-change ease-state-change {{ 'bg-clinical-blue-tint text-on-clinical-blue-tint' if active_endpoint == 'dashboard' else 'text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle' }}">
+            <span>Inicio</span>
+          </a>
+          <a href="{{ url_for('pacientes') }}" {% if is_patients %}aria-current="page"{% endif %}
+             class="px-3 py-gutter-sm rounded-sm font-label text-label-md transition-colors duration-state-change ease-state-change {{ 'bg-clinical-blue-tint text-on-clinical-blue-tint' if is_patients else 'text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle' }}">
+            <span>Pacientes</span>
+          </a>
+          <a href="{{ url_for('citas') }}" {% if active_endpoint == 'citas' %}aria-current="page"{% endif %}
+             class="px-3 py-gutter-sm rounded-sm font-label text-label-md transition-colors duration-state-change ease-state-change {{ 'bg-clinical-blue-tint text-on-clinical-blue-tint' if active_endpoint == 'citas' else 'text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle' }}">
+            <span>Citas e Historiales</span>
+          </a>
+          <a href="{{ url_for('tratamientos') }}" {% if active_endpoint == 'tratamientos' %}aria-current="page"{% endif %}
+             class="px-3 py-gutter-sm rounded-sm font-label text-label-md transition-colors duration-state-change ease-state-change {{ 'bg-clinical-blue-tint text-on-clinical-blue-tint' if active_endpoint == 'tratamientos' else 'text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle' }}">
+            <span>Tratamientos</span>
+          </a>
+          <a href="{{ url_for('insumos') }}" {% if active_endpoint == 'insumos' %}aria-current="page"{% endif %}
+             class="px-3 py-gutter-sm rounded-sm font-label text-label-md transition-colors duration-state-change ease-state-change {{ 'bg-clinical-blue-tint text-on-clinical-blue-tint' if active_endpoint == 'insumos' else 'text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle' }}">
+            <span>Insumos (Laboratorio)</span>
+          </a>
+          {% if user_ctx and (user_ctx.es_admin or user_ctx.es_auditor) %}
+          <a href="{{ url_for('auditoria') }}" {% if active_endpoint == 'auditoria' %}aria-current="page"{% endif %}
+             class="px-3 py-gutter-sm rounded-sm font-label text-label-md transition-colors duration-state-change ease-state-change {{ 'bg-clinical-blue-tint text-on-clinical-blue-tint' if active_endpoint == 'auditoria' else 'text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle' }}">
+            <span>Auditoría</span>
+          </a>
+          {% endif %}
+        </nav>
+
+        <!-- Badge de usuario/rol real + Cerrar sesión -->
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          {% if user_ctx %}
+            {% if user_ctx.es_admin %}
+            <div class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-teal-badge text-on-teal-tint">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">admin_panel_settings</span>
+              <span class="font-label text-label-sm">Administrador ({{ user_ctx.usuario_bd }})</span>
+            </div>
+            {% elif user_ctx.es_auditor %}
+            <div class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-audit-surface border border-audit-border text-on-audit-surface">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">policy</span>
+              <span class="font-label text-label-sm">Auditor ({{ user_ctx.usuario_bd }})</span>
+            </div>
+            {% else %}
+            <div class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-clinical-blue-tint text-on-clinical-blue-tint">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">stethoscope</span>
+              <span class="font-label text-label-sm">{{ user_ctx.nombre_mostrar }} ({{ user_ctx.usuario_bd }})</span>
+            </div>
+            {% endif %}
+          {% endif %}
+
+          <form method="post" action="{{ url_for('logout') }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-sm transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-blue">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+              <span class="hidden sm:inline">Cerrar sesión</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Menú compacto para pantallas pequeñas -->
+      <nav aria-label="Navegación móvil" class="lg:hidden border-t border-outline-subtle px-gutter-lg py-gutter-xs flex items-center gap-gutter-xs overflow-x-auto">
+        <a href="{{ url_for('dashboard') }}" class="px-3 py-1.5 rounded-sm whitespace-nowrap font-label text-label-sm {{ 'bg-clinical-blue-tint text-on-clinical-blue-tint' if active_endpoint == 'dashboard' else 'text-on-surface-muted' }}">Inicio</a>
+        <a href="{{ url_for('pacientes') }}" class="px-3 py-1.5 rounded-sm whitespace-nowrap font-label text-label-sm {{ 'bg-clinical-blue-tint text-on-clinical-blue-tint' if is_patients else 'text-on-surface-muted' }}">Pacientes</a>
+        <a href="{{ url_for('citas') }}" class="px-3 py-1.5 rounded-sm whitespace-nowrap font-label text-label-sm {{ 'bg-clinical-blue-tint text-on-clinical-blue-tint' if active_endpoint == 'citas' else 'text-on-surface-muted' }}">Citas e Historiales</a>
+        <a href="{{ url_for('tratamientos') }}" class="px-3 py-1.5 rounded-sm whitespace-nowrap font-label text-label-sm {{ 'bg-clinical-blue-tint text-on-clinical-blue-tint' if active_endpoint == 'tratamientos' else 'text-on-surface-muted' }}">Tratamientos</a>
+        <a href="{{ url_for('insumos') }}" class="px-3 py-1.5 rounded-sm whitespace-nowrap font-label text-label-sm {{ 'bg-clinical-blue-tint text-on-clinical-blue-tint' if active_endpoint == 'insumos' else 'text-on-surface-muted' }}">Insumos</a>
+        {% if user_ctx and (user_ctx.es_admin or user_ctx.es_auditor) %}
+        <a href="{{ url_for('auditoria') }}" class="px-3 py-1.5 rounded-sm whitespace-nowrap font-label text-label-sm {{ 'bg-clinical-blue-tint text-on-clinical-blue-tint' if active_endpoint == 'auditoria' else 'text-on-surface-muted' }}">Auditoría</a>
+        {% endif %}
+      </nav>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="flex-1 w-full max-w-[1280px] mx-auto px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+      <!-- Bloque global de alertas flash / SQLSTATE -->
+      {% with alerts = get_flashed_messages(category_filter=['pg_alert']) %}
+        {% if alerts %}
+          <div class="flex flex-col gap-gutter-sm">
+            {% for alert in alerts %}
+              {% if alert.tipo == 'success' %}
+              <div role="status" class="flash-alert flex items-center justify-between gap-gutter-md w-full rounded-sm border border-success-border bg-success-surface px-gutter-md py-gutter-sm text-on-success-surface">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[18px] text-on-success-surface shrink-0" aria-hidden="true">check_circle</span>
+                  <span class="font-body text-body-md text-on-success-surface">{{ alert.mensaje }}</span>
+                </div>
+                <button type="button" onclick="this.closest('.flash-alert').remove()" aria-label="Cerrar aviso" class="inline-flex items-center justify-center p-gutter-xs rounded-sm text-on-success-surface hover:bg-teal-badge transition-colors">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+              {% else %}
+              <div role="alert" class="flash-alert flex items-start justify-between gap-gutter-md w-full rounded-sm border border-error-border border-l-4 border-l-on-error-surface bg-error-surface px-gutter-md py-gutter-md text-on-error-surface">
+                <div class="flex items-start gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[20px] text-error-icon shrink-0 mt-0.5" aria-hidden="true">gpp_bad</span>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <p class="font-label text-label-md text-on-error-surface text-pretty">{{ alert.mensaje }}</p>
+                    {% if alert.detalle %}
+                    <p class="font-mono text-mono-xs text-on-surface-muted">Detalle del motor PostgreSQL: {{ alert.detalle }}</p>
+                    {% endif %}
+                  </div>
+                </div>
+                <button type="button" onclick="this.closest('.flash-alert').remove()" aria-label="Cerrar alerta" class="inline-flex items-center justify-center p-gutter-xs rounded-sm text-on-error-surface hover:bg-error-border/40 transition-colors shrink-0">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

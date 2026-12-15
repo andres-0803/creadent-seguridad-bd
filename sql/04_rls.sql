@@ -71,19 +71,6 @@ CREATE POLICY pol_pacientes_odonto_select
     TO rol_odontologo
     USING (odontologo_id = odonto.id_personal_actual());
 
-CREATE POLICY pol_pacientes_odonto_insert
-    ON odonto.pacientes
-    FOR INSERT
-    TO rol_odontologo
-    WITH CHECK (odontologo_id = odonto.id_personal_actual());
-
-CREATE POLICY pol_pacientes_odonto_update
-    ON odonto.pacientes
-    FOR UPDATE
-    TO rol_odontologo
-    USING (odontologo_id = odonto.id_personal_actual())
-    WITH CHECK (odontologo_id = odonto.id_personal_actual());
-
 -- ----------------------------------------------------------------------------
 -- 3. Políticas RLS para odonto.citas_historiales
 -- ----------------------------------------------------------------------------

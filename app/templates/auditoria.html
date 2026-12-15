@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}CreaDent — Bitácora de Auditoría{% endblock %}
+
+{% block content %}
+<section class="flex flex-wrap items-center justify-between gap-gutter-md">
+  <h1 class="font-headline text-headline-md text-on-surface">Bitácora de Auditoría Inmutable</h1>
+
+  <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-surface border border-success-border text-on-success-surface font-label text-label-sm">
+    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>
+    <span>Solo Lectura · Protegida por Triggers</span>
+  </span>
+</section>
+
+<!-- Filtros parametrizados en SQL -->
+<section class="bg-surface border border-outline-subtle rounded-lg p-gutter-md shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)]">
+  <form method="get" action="{{ url_for('auditoria') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-end">
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-sm text-on-surface-muted">Usuario BD</span>
+      <select name="usuario_bd" class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+        {% for u_val, u_label in [('ALL', 'Todos'), ('admin_clinica', 'admin_clinica'), ('dr_perez', 'dr_perez'), ('dra_lopez', 'dra_lopez'), ('auditor', 'auditor')] %}
+        <option value="{{ u_val }}" {% if f_user == u_val %}selected{% endif %}>{{ u_label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-sm text-on-surface-muted">Operación</span>
+      <select name="operacion" class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+        {% for op_val, op_label in [('ALL', 'Todas'), ('INSERT', 'INSERT'), ('UPDATE', 'UPDATE'), ('DELETE', 'DELETE'), ('DESCIFRADO', 'DESCIFRADO'), ('CIFRADO', 'CIFRADO')] %}
+        <option value="{{ op_val }}" {% if f_op == op_val %}selected{% endif %}>{{ op_label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-sm text-on-surface-muted">Tabla</span>
+      <select name="tabla" class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+        {% for tb_val, tb_label in [('ALL', 'Todas'), ('citas_historiales', 'citas_historiales'), ('boveda_clinica', 'boveda_clinica'), ('pacientes', 'pacientes'), ('tratamientos', 'tratamientos')] %}
+        <option value="{{ tb_val }}" {% if f_table == tb_val %}selected{% endif %}>{{ tb_label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <div>
+      <button type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md px-gutter-lg py-gutter-sm min-h-10 rounded transition-colors duration-state-change">
+        <span>Filtrar</span>
+      </button>
+    </div>
+  </form>
+</section>
+
+<!-- Tabla amplia de registros de auditoría -->
+<article class="bg-surface border border-outline-subtle rounded-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-outline-subtle bg-canvas-bg">
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted whitespace-nowrap">ID</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted whitespace-nowrap">Fecha y Hora</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted whitespace-nowrap">Usuario BD</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted whitespace-nowrap">Aplicación / IP</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted whitespace-nowrap">Tabla</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted text-center whitespace-nowrap">Operación</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted">Cambios (Antes -&gt; Después JSON)</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline-subtle">
+        {% for r in registros %}
+        <tr class="hover:bg-canvas-bg transition-colors duration-state-change">
+          <td class="px-gutter-md py-gutter-md font-mono text-mono-xs text-on-surface-muted tabular-nums whitespace-nowrap">{{ r.id }}</td>
+          <td class="px-gutter-md py-gutter-md font-body text-body-sm text-on-surface-muted tabular-nums whitespace-nowrap">{{ r.fecha.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+          <td class="px-gutter-md py-gutter-md font-mono text-mono-xs text-on-surface whitespace-nowrap">{{ r.usuario_bd }}</td>
+          <td class="px-gutter-md py-gutter-md font-mono text-mono-xs text-on-surface-muted whitespace-nowrap">{{ r.aplicacion }} · {{ r.ip_cliente }}</td>
+          <td class="px-gutter-md py-gutter-md font-mono text-mono-xs text-on-surface whitespace-nowrap">{{ r.tabla }}</td>
+          <td class="px-gutter-md py-gutter-md text-center whitespace-nowrap">
+            {% if r.operacion == 'UPDATE' %}
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-surface border border-warning-border text-on-warning-surface font-label text-label-sm">UPDATE</span>
+            {% elif r.operacion in ['DESCIFRADO', 'CIFRADO'] %}
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-audit-surface border border-audit-border text-on-audit-surface font-label text-label-sm">{{ r.operacion }}</span>
+            {% elif r.operacion == 'INSERT' %}
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-surface border border-success-border text-on-success-surface font-label text-label-sm">INSERT</span>
+            {% else %}
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-error-surface border border-error-border text-on-error-surface font-label text-label-sm">{{ r.operacion }}</span>
+            {% endif %}
+          </td>
+          <td class="px-gutter-md py-gutter-md font-mono text-mono-xs text-on-surface-muted">
+            <code class="block rounded-sm bg-canvas-bg border border-outline-subtle px-gutter-sm py-gutter-xs text-on-surface break-all max-w-xl">
+              {%- if r.antes_txt and r.despues_txt -%}
+                {{ r.antes_txt }} -&gt; {{ r.despues_txt }}
+              {%- elif r.despues_txt -%}
+                {{ r.despues_txt }}
+              {%- elif r.antes_txt -%}
+                {{ r.antes_txt }}
+              {%- else -%}
+                registro_id={{ r.registro_id }}
+              {%- endif -%}
+            </code>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-muted">
+            {{ 'Acceso denegado por PostgreSQL para este rol.' if acceso_denegado else 'No hay eventos de auditoría que coincidan con el filtro.' }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</article>
+{% endblock %}

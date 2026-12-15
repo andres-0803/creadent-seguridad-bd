@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}CreaDent — Inicio (Dashboard){% endblock %}
+
+{% block content %}
+<!-- 1. Encabezado de bienvenida -->
+<section class="flex flex-col gap-gutter-xs">
+  <h1 class="font-headline text-headline-md text-on-surface text-balance">
+    Bienvenido, {{ user_ctx.nombre_mostrar }}
+  </h1>
+  <p class="font-body text-body-md text-on-surface-muted text-pretty">
+    Especialidad: {{ user_ctx.especialidad }} · Sesión activa en PostgreSQL ({{ user_ctx.usuario_bd }})
+  </p>
+</section>
+
+<!-- 2. Fila de 3 KPIs reales (filtrados automáticamente por RLS en PostgreSQL) -->
+<section aria-label="Indicadores principales" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+  <article class="h-full bg-surface border border-outline-subtle rounded-lg p-gutter-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] flex flex-col justify-between gap-gutter-md">
+    <div class="flex items-center justify-between gap-gutter-sm">
+      <span class="font-label text-label-md text-on-surface-muted">
+        {{ 'Mis Pacientes' if user_ctx.es_odontologo else 'Pacientes Registrados' }}
+      </span>
+      <span class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-teal-tint text-teal-accent">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+      </span>
+    </div>
+    <div class="flex items-end justify-between gap-gutter-sm">
+      <span class="font-display text-display-sm-mobile md:text-display-sm text-on-surface tabular-nums">{{ stats.pacientes }}</span>
+      <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-teal-badge text-on-teal-tint font-label text-label-sm">
+        {{ 'Asignados por RLS' if user_ctx.es_odontologo else 'Visibles en v_pacientes' }}
+      </span>
+    </div>
+  </article>
+
+  <article class="h-full bg-surface border border-outline-subtle rounded-lg p-gutter-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] flex flex-col justify-between gap-gutter-md">
+    <div class="flex items-center justify-between gap-gutter-sm">
+      <span class="font-label text-label-md text-on-surface-muted">Citas Pendientes</span>
+      <span class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-clinical-blue-tint text-clinical-blue">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+      </span>
+    </div>
+    <div class="flex items-end justify-between gap-gutter-sm">
+      <span class="font-display text-display-sm-mobile md:text-display-sm text-on-surface tabular-nums">{{ stats.citas_pendientes }}</span>
+      <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-clinical-blue-tint text-on-clinical-blue-tint font-label text-label-sm">
+        En agenda activa
+      </span>
+    </div>
+  </article>
+
+  <article class="h-full bg-surface border border-outline-subtle rounded-lg p-gutter-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] flex flex-col justify-between gap-gutter-md">
+    <div class="flex items-center justify-between gap-gutter-sm">
+      <span class="font-label text-label-md text-on-surface-muted">Tratamientos del Catálogo</span>
+      <span class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-surface-subtle text-on-surface-muted">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dentistry</span>
+      </span>
+    </div>
+    <div class="flex items-end justify-between gap-gutter-sm">
+      <span class="font-display text-display-sm-mobile md:text-display-sm text-on-surface tabular-nums">{{ stats.tratamientos }}</span>
+      <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-surface-subtle text-on-surface-muted font-label text-label-sm">
+        Tarifario vigente
+      </span>
+    </div>
+  </article>
+</section>
+
+<!-- 3. Grilla 65% / 35%: Próximas Citas y Acciones Rápidas -->
+<section class="grid grid-cols-1 lg:grid-cols-[65fr_35fr] gap-gutter-lg items-start">
+  <article class="bg-surface border border-outline-subtle rounded-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] overflow-hidden">
+    <header class="px-gutter-lg py-gutter-md border-b border-outline-subtle flex items-center justify-between gap-gutter-md">
+      <h2 class="font-headline text-title-sm text-on-surface">Próximas Citas</h2>
+      <a href="{{ url_for('citas') }}" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-clinical-blue-tint hover:text-clinical-blue transition-colors duration-state-change">
+        <span>Ver agenda completa</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </header>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-outline-subtle bg-canvas-bg">
+            <th scope="col" class="px-gutter-lg py-gutter-sm font-label text-label-sm text-on-surface-muted">Fecha y Hora</th>
+            <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-muted">Paciente</th>
+            <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-muted">Tratamiento</th>
+            <th scope="col" class="px-gutter-lg py-gutter-sm font-label text-label-sm text-on-surface-muted text-right">Estado</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-outline-subtle">
+          {% for cita in proximas_citas %}
+          <tr class="hover:bg-canvas-bg transition-colors duration-state-change">
+            <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums whitespace-nowrap">
+              {{ cita.fecha_cita.strftime('%d/%m/%Y %H:%M') }}
+            </td>
+            <td class="px-gutter-md py-gutter-md font-label text-label-md text-on-surface">
+              {{ cita.paciente_nombre }}
+            </td>
+            <td class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface-muted">
+              {{ cita.tratamiento_nombre }}
+            </td>
+            <td class="px-gutter-lg py-gutter-md text-right whitespace-nowrap">
+              {% if cita.estado == 'PENDIENTE' %}
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-clinical-blue-tint text-on-clinical-blue-tint font-label text-label-sm">PENDIENTE</span>
+              {% elif cita.estado == 'ATENDIDA' %}
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-surface border border-success-border text-on-success-surface font-label text-label-sm">ATENDIDA</span>
+              {% else %}
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-surface-subtle text-on-surface-muted font-label text-label-sm">{{ cita.estado }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" class="px-gutter-lg py-gutter-lg text-center font-body text-body-md text-on-surface-muted">
+              No hay citas registradas visibles para su rol.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="bg-surface border border-outline-subtle rounded-lg p-gutter-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] flex flex-col gap-gutter-md">
+    <header>
+      <h2 class="font-headline text-title-sm text-on-surface">Acciones Rápidas</h2>
+    </header>
+
+    <div class="flex flex-col gap-gutter-sm">
+      {% if user_ctx and user_ctx.es_admin %}
+      <a href="{{ url_for('pacientes') }}?nuevo=1" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md px-gutter-md py-gutter-sm min-h-[44px] rounded transition-colors duration-state-change">
+        <span>+ Registrar Nuevo Paciente</span>
+      </a>
+      {% endif %}
+
+      {% if user_ctx and (user_ctx.es_admin or user_ctx.es_odontologo) %}
+      <a href="{{ url_for('citas') }}?nuevo=1" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-surface hover:bg-clinical-blue-tint border border-clinical-blue text-on-clinical-blue-tint font-label text-label-md px-gutter-md py-gutter-sm min-h-[44px] rounded transition-colors duration-state-change">
+        <span>+ Agendar Cita</span>
+      </a>
+      {% endif %}
+
+      {% if user_ctx and user_ctx.es_auditor %}
+      <a href="{{ url_for('auditoria') }}" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md px-gutter-md py-gutter-sm min-h-[44px] rounded transition-colors duration-state-change">
+        <span>Revisar Bitácora de Auditoría</span>
+      </a>
+      {% endif %}
+
+      <a href="{{ url_for('insumos') }}" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-surface hover:bg-surface-subtle border border-outline text-on-surface font-label text-label-md px-gutter-md py-gutter-sm min-h-[44px] rounded transition-colors duration-state-change">
+        <span>Consultar Stock de Laboratorio</span>
+      </a>
+    </div>
+  </article>
+</section>
+{% endblock %}

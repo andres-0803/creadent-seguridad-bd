@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}CreaDent — Ficha de {{ paciente.nombre }}{% endblock %}
+
+{% block content %}
+<div>
+  <a href="{{ url_for('pacientes') }}" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-clinical-blue-tint hover:text-clinical-blue transition-colors duration-state-change">
+    <span aria-hidden="true">&larr;</span>
+    <span>Volver al Directorio de Pacientes</span>
+  </a>
+</div>
+
+<!-- 1. Tarjeta de perfil clínico (datos tal como los devuelve odonto.v_pacientes) -->
+<article class="bg-surface border border-outline-subtle rounded-lg p-gutter-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] flex flex-col gap-gutter-lg">
+  <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-outline-subtle">
+    <div class="flex flex-wrap items-center gap-gutter-md">
+      {% set partes = paciente.nombre.split() %}
+      {% set iniciales = (partes[0][0] ~ (partes[1][0] if partes|length > 1 else ''))|upper %}
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-clinical-blue-tint text-on-clinical-blue-tint font-headline text-title-sm">
+        <span>{{ iniciales }}</span>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <h1 class="font-headline text-headline-md text-on-surface">{{ paciente.nombre }}</h1>
+        <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-surface-subtle text-on-surface-muted font-mono text-mono-xs tabular-nums">
+          ID #{{ paciente.id }}
+        </span>
+      </div>
+    </div>
+
+    {% if user_ctx and user_ctx.es_admin %}
+    <button type="button" onclick="document.getElementById('edit-ficha-modal').classList.remove('hidden')" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded border border-outline bg-surface hover:bg-surface-subtle text-on-surface font-label text-label-md transition-colors duration-state-change">
+      <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">edit</span>
+      <span>Editar contacto</span>
+    </button>
+    {% endif %}
+  </header>
+
+  <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+    <div class="flex flex-col gap-gutter-xs">
+      <dt class="font-label text-label-sm text-on-surface-muted">CI</dt>
+      <dd class="font-mono text-body-md text-on-surface tabular-nums">{{ paciente.ci }}</dd>
+    </div>
+    <div class="flex flex-col gap-gutter-xs">
+      <dt class="font-label text-label-sm text-on-surface-muted">Teléfono</dt>
+      <dd class="font-mono text-body-md text-on-surface tabular-nums">{{ paciente.telefono }}</dd>
+    </div>
+    <div class="flex flex-col gap-gutter-xs">
+      <dt class="font-label text-label-sm text-on-surface-muted">Email</dt>
+      <dd class="font-body text-body-md text-on-surface">{{ paciente.email }}</dd>
+    </div>
+    <div class="flex flex-col gap-gutter-xs">
+      <dt class="font-label text-label-sm text-on-surface-muted">Odontólogo asignado</dt>
+      <dd class="font-label text-label-md text-on-clinical-blue-tint">{{ paciente.odontologo_nombre or ('ID #' ~ paciente.odontologo_id) }}</dd>
+    </div>
+  </dl>
+</article>
+
+{% if user_ctx and user_ctx.es_odontologo %}
+<!-- 2. Tarjeta Bóveda Médica Cifrada (pgcrypto) — Secreto médico exclusivo del odontólogo tratante -->
+<article class="bg-surface border border-outline-subtle border-l-4 border-l-teal-accent rounded-lg p-gutter-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] flex flex-col gap-gutter-md">
+  <header class="flex flex-wrap items-start justify-between gap-gutter-md">
+    <div class="flex items-start gap-gutter-sm">
+      <span class="inline-flex items-center justify-center w-10 h-10 rounded-sm bg-teal-badge text-on-teal-tint shrink-0">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span>
+      </span>
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 class="font-headline text-title-sm text-on-surface">
+          Antecedentes Clínicos Reservados (Bóveda Cifrada)
+        </h2>
+        <p class="font-body text-body-sm text-on-surface-muted text-pretty">
+          Secreto médico protegido con cifrado pgcrypto en PostgreSQL. Solo el odontólogo tratante puede descifrar o actualizar esta sección; cada acceso queda auditado.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+      <button type="button" onclick="document.getElementById('boveda-modal').classList.remove('hidden')" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded border border-outline bg-surface hover:bg-surface-subtle text-on-surface font-label text-label-md transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">encrypted_add</span>
+        <span>Actualizar Antecedentes</span>
+      </button>
+
+      {% if antecedente_descifrado is not none %}
+      <a href="{{ url_for('ficha_paciente', paciente_id=paciente.id) }}" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded border border-teal-accent bg-surface hover:bg-teal-tint text-on-teal-tint font-label text-label-md transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility_off</span>
+        <span>Ocultar Antecedentes</span>
+      </a>
+      {% else %}
+      <form method="post" action="{{ url_for('descifrar_boveda', paciente_id=paciente.id) }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded border border-teal-accent bg-surface hover:bg-teal-tint text-on-teal-tint font-label text-label-md transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+          <span>Descifrar Antecedentes</span>
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="rounded-sm bg-teal-tint border border-outline-subtle px-gutter-md py-gutter-md">
+    {% if antecedente_descifrado is not none %}
+    <p class="font-body text-body-md text-on-surface text-pretty">{{ antecedente_descifrado }}</p>
+    {% else %}
+    <p class="font-mono text-mono-xs text-on-surface-muted">
+      [Contenido cifrado — pgcrypto · Pulse «Descifrar Antecedentes» para invocar odonto.ver_antecedente({{ paciente.id }})]
+    </p>
+    {% endif %}
+  </div>
+</article>
+{% endif %}
+
+<!-- 3. Historial de Citas del Paciente -->
+<article class="bg-surface border border-outline-subtle rounded-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] overflow-hidden">
+  <header class="px-gutter-lg py-gutter-md border-b border-outline-subtle flex items-center justify-between gap-gutter-md">
+    <h2 class="font-headline text-title-sm text-on-surface">Historial de Citas del Paciente</h2>
+    <span class="font-label text-label-sm text-on-surface-muted tabular-nums">{{ historial|length }} registros</span>
+  </header>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-outline-subtle bg-canvas-bg">
+          <th scope="col" class="px-gutter-lg py-gutter-sm font-label text-label-sm text-on-surface-muted">Fecha</th>
+          <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-muted">Tratamiento</th>
+          <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-muted">Odontólogo</th>
+          <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-muted">Diagnóstico</th>
+          <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-muted text-right">Costo Bs.</th>
+          <th scope="col" class="px-gutter-lg py-gutter-sm font-label text-label-sm text-on-surface-muted text-right">Estado</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline-subtle">
+        {% for h in historial %}
+        <tr class="hover:bg-canvas-bg transition-colors duration-state-change">
+          <td class="px-gutter-lg py-gutter-sm font-body text-body-sm text-on-surface-muted tabular-nums whitespace-nowrap">{{ h.fecha_cita.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface">{{ h.tratamiento_nombre }}</td>
+          <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface-muted">{{ h.odontologo_nombre }}</td>
+          <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface-muted">{{ h.diagnostico or 'Sin diagnóstico registrado' }}</td>
+          <td class="px-gutter-md py-gutter-sm font-mono text-mono-xs text-on-surface text-right tabular-nums">{{ '%.2f'|format(h.costo_final) }}</td>
+          <td class="px-gutter-lg py-gutter-sm text-right whitespace-nowrap">
+            {% if h.estado == 'PENDIENTE' %}
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-clinical-blue-tint text-on-clinical-blue-tint font-label text-label-sm">PENDIENTE</span>
+            {% elif h.estado == 'ATENDIDA' %}
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-surface border border-success-border text-on-success-surface font-label text-label-sm">ATENDIDA</span>
+            {% else %}
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-surface-subtle text-on-surface-muted font-label text-label-sm">{{ h.estado }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="px-gutter-lg py-gutter-lg text-center font-body text-body-md text-on-surface-muted">
+            Este paciente no tiene citas registradas.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</article>
+
+{% if user_ctx and user_ctx.es_admin %}
+<!-- Modal: Editar Contacto -->
+<div id="edit-ficha-modal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-on-surface/40 backdrop-blur-[1px]">
+  <div class="w-full max-w-[460px] bg-surface border border-outline-subtle rounded-lg shadow-[0_20px_40px_-10px_rgba(15,23,42,0.16)] overflow-hidden">
+    <header class="px-gutter-lg py-gutter-md border-b border-outline-subtle flex items-center justify-between gap-gutter-md">
+      <h2 class="font-headline text-title-sm text-on-surface">Editar Contacto del Paciente</h2>
+      <button type="button" onclick="document.getElementById('edit-ficha-modal').classList.add('hidden')" class="inline-flex items-center justify-center p-gutter-xs rounded-sm text-on-surface-subtle hover:text-on-surface hover:bg-surface-subtle">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <form method="post" action="{{ url_for('editar_paciente', paciente_id=paciente.id) }}" class="p-gutter-lg flex flex-col gap-gutter-md">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="origen" value="ficha">
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-on-surface">Nombre completo</span>
+        <input type="text" name="nombre" value="{{ paciente.nombre }}" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-on-surface">Teléfono</span>
+        <input type="tel" name="telefono" value="{{ paciente.telefono }}" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-on-surface">Correo electrónico</span>
+        <input type="email" name="email" value="{{ paciente.email }}" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+      </label>
+
+      <footer class="pt-gutter-sm flex items-center justify-end gap-gutter-sm">
+        <button type="button" onclick="document.getElementById('edit-ficha-modal').classList.add('hidden')" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded border border-outline bg-surface hover:bg-surface-subtle text-on-surface font-label text-label-md">Cancelar</button>
+        <button type="submit" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md">Guardar</button>
+      </footer>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<!-- Modal: Guardar / Actualizar Antecedentes en Bóveda (solo odontólogo tratante) -->
+{% if user_ctx and user_ctx.es_odontologo %}
+<div id="boveda-modal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-on-surface/40 backdrop-blur-[1px]">
+  <div class="w-full max-w-[480px] bg-surface border border-outline-subtle rounded-lg shadow-[0_20px_40px_-10px_rgba(15,23,42,0.16)] overflow-hidden">
+    <header class="px-gutter-lg py-gutter-md border-b border-outline-subtle flex items-center justify-between gap-gutter-md">
+      <h2 class="font-headline text-title-sm text-on-surface">Guardar Antecedentes Cifrados</h2>
+      <button type="button" onclick="document.getElementById('boveda-modal').classList.add('hidden')" class="inline-flex items-center justify-center p-gutter-xs rounded-sm text-on-surface-subtle hover:text-on-surface hover:bg-surface-subtle">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <form method="post" action="{{ url_for('guardar_boveda', paciente_id=paciente.id) }}" class="p-gutter-lg flex flex-col gap-gutter-md">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-on-surface">Antecedentes clínicos reservados</span>
+        <textarea name="antecedentes" rows="4" required placeholder="Ej. Alergias medicamentosas, condiciones crónicas, anticoagulación..." class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-subtle focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">{{ antecedente_descifrado or '' }}</textarea>
+      </label>
+
+      <footer class="pt-gutter-sm flex items-center justify-end gap-gutter-sm">
+        <button type="button" onclick="document.getElementById('boveda-modal').classList.add('hidden')" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded border border-outline bg-surface hover:bg-surface-subtle text-on-surface font-label text-label-md">Cancelar</button>
+        <button type="submit" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded bg-teal-accent hover:bg-on-teal-tint text-text-inverse font-label text-label-md">Cifrar y Guardar</button>
+      </footer>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

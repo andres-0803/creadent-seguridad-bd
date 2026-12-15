@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}CreaDent — Catálogo de Tratamientos{% endblock %}
+
+{% block content %}
+<section class="flex flex-wrap items-center justify-between gap-gutter-md">
+  <div class="flex flex-col gap-gutter-xs">
+    <h1 class="font-headline text-headline-md text-on-surface">Catálogo de Tratamientos</h1>
+    <p class="font-body text-body-md text-on-surface-muted text-pretty">
+      Tarifario oficial del consultorio ({{ tratamientos|length }} servicios activos)
+    </p>
+  </div>
+
+  {% if user_ctx and user_ctx.es_admin %}
+  <button type="button" onclick="document.getElementById('create-trat-modal').classList.remove('hidden')" class="inline-flex items-center justify-center gap-gutter-sm bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md px-gutter-lg py-gutter-sm min-h-10 rounded transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-blue focus-visible:ring-offset-2">
+    <span>+ Nuevo Tratamiento</span>
+  </button>
+  {% endif %}
+</section>
+
+<article class="bg-surface border border-outline-subtle rounded-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-outline-subtle bg-canvas-bg">
+          <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-on-surface-muted">ID</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted">Nombre del Tratamiento</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted">Duración Estimada</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted text-right">Costo Base (Bs.)</th>
+          {% if user_ctx and user_ctx.es_admin %}
+          <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-on-surface-muted text-right">Acciones</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline-subtle">
+        {% for t in tratamientos %}
+        <tr class="hover:bg-canvas-bg transition-colors duration-state-change">
+          <td class="px-gutter-lg py-gutter-md font-mono text-mono-xs text-on-surface-muted tabular-nums">{{ t.id }}</td>
+          <td class="px-gutter-md py-gutter-md font-label text-label-md text-on-surface">{{ t.nombre }}</td>
+          <td class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">{{ t.duracion_min }} min</td>
+          <td class="px-gutter-md py-gutter-md font-mono text-mono-xs text-on-surface text-right tabular-nums">Bs. {{ '%.2f'|format(t.costo) }}</td>
+          {% if user_ctx and user_ctx.es_admin %}
+          <td class="px-gutter-lg py-gutter-md text-right">
+            <button type="button"
+                    data-id="{{ t.id }}"
+                    data-nombre="{{ t.nombre }}"
+                    data-costo="{{ '%.2f'|format(t.costo) }}"
+                    data-duracion="{{ t.duracion_min }}"
+                    class="btn-editar-tratamiento px-gutter-md py-gutter-xs rounded-sm border border-outline text-on-surface hover:bg-surface-subtle font-label text-label-sm transition-colors duration-state-change">
+              Editar
+            </button>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-muted">
+            No hay tratamientos registrados.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</article>
+
+{% if user_ctx and user_ctx.es_admin %}
+<!-- Modal: Nuevo Tratamiento -->
+<div id="create-trat-modal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-on-surface/40 backdrop-blur-[1px]">
+  <div class="w-full max-w-[440px] bg-surface border border-outline-subtle rounded-lg shadow-[0_20px_40px_-10px_rgba(15,23,42,0.16)] overflow-hidden">
+    <header class="px-gutter-lg py-gutter-md border-b border-outline-subtle flex items-center justify-between gap-gutter-md">
+      <h2 class="font-headline text-title-sm text-on-surface">Nuevo Tratamiento</h2>
+      <button type="button" onclick="document.getElementById('create-trat-modal').classList.add('hidden')" class="inline-flex items-center justify-center p-gutter-xs rounded-sm text-on-surface-subtle hover:text-on-surface hover:bg-surface-subtle">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <form method="post" action="{{ url_for('crear_tratamiento') }}" class="p-gutter-lg flex flex-col gap-gutter-md">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-on-surface">Nombre del tratamiento</span>
+        <input type="text" name="nombre" required placeholder="ej. Sellado de Fosas y Fisuras" class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+      </label>
+      <div class="grid grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface">Costo (Bs.)</span>
+          <input type="number" step="0.01" name="costo" required placeholder="150.00" class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-mono text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface">Duración (min)</span>
+          <input type="number" name="duracion_min" required placeholder="30" class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-mono text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+        </label>
+      </div>
+
+      <footer class="pt-gutter-sm flex items-center justify-end gap-gutter-sm">
+        <button type="button" onclick="document.getElementById('create-trat-modal').classList.add('hidden')" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded border border-outline bg-surface hover:bg-surface-subtle text-on-surface font-label text-label-md">Cancelar</button>
+        <button type="submit" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md">Guardar</button>
+      </footer>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Editar Tratamiento -->
+<div id="edit-trat-modal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-on-surface/40 backdrop-blur-[1px]">
+  <div class="w-full max-w-[440px] bg-surface border border-outline-subtle rounded-lg shadow-[0_20px_40px_-10px_rgba(15,23,42,0.16)] overflow-hidden">
+    <header class="px-gutter-lg py-gutter-md border-b border-outline-subtle flex items-center justify-between gap-gutter-md">
+      <h2 class="font-headline text-title-sm text-on-surface">Editar Tratamiento</h2>
+      <button type="button" onclick="document.getElementById('edit-trat-modal').classList.add('hidden')" class="inline-flex items-center justify-center p-gutter-xs rounded-sm text-on-surface-subtle hover:text-on-surface hover:bg-surface-subtle">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <form id="edit-trat-form" method="post" action="#" class="p-gutter-lg flex flex-col gap-gutter-md">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-on-surface">Nombre del tratamiento</span>
+        <input id="edit-trat-nombre" type="text" name="nombre" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+      </label>
+      <div class="grid grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface">Costo (Bs.)</span>
+          <input id="edit-trat-costo" type="number" step="0.01" name="costo" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-mono text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface">Duración (min)</span>
+          <input id="edit-trat-duracion" type="number" name="duracion_min" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-mono text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+        </label>
+      </div>
+
+      <footer class="pt-gutter-sm flex items-center justify-end gap-gutter-sm">
+        <button type="button" onclick="document.getElementById('edit-trat-modal').classList.add('hidden')" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded border border-outline bg-surface hover:bg-surface-subtle text-on-surface font-label text-label-md">Cancelar</button>
+        <button type="submit" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md">Guardar Cambios</button>
+      </footer>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if user_ctx and user_ctx.es_admin %}
+<script>
+  (function () {
+    document.querySelectorAll('.btn-editar-tratamiento').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.getElementById('edit-trat-form').action = '/tratamientos/' + btn.dataset.id + '/editar';
+        document.getElementById('edit-trat-nombre').value = btn.dataset.nombre || '';
+        document.getElementById('edit-trat-costo').value = btn.dataset.costo || '';
+        document.getElementById('edit-trat-duracion').value = btn.dataset.duracion || '';
+        document.getElementById('edit-trat-modal').classList.remove('hidden');
+      });
+    });
+
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') {
+        var cm = document.getElementById('create-trat-modal');
+        var em = document.getElementById('edit-trat-modal');
+        if (cm) cm.classList.add('hidden');
+        if (em) em.classList.add('hidden');
+      }
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

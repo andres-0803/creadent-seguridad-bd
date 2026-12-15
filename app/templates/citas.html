@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+{% block title %}CreaDent — Citas e Historiales Clínicos{% endblock %}
+
+{% block content %}
+<section class="flex flex-wrap items-center justify-between gap-gutter-md">
+  <h1 class="font-headline text-headline-md text-on-surface">Citas e Historiales Clínicos</h1>
+
+  {% if user_ctx and (user_ctx.es_admin or user_ctx.es_odontologo) %}
+  <button id="open-cita-modal-btn" type="button" class="inline-flex items-center justify-center gap-gutter-sm bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md px-gutter-lg py-gutter-sm min-h-10 rounded transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-blue focus-visible:ring-offset-2">
+    <span>+ Agendar Cita</span>
+  </button>
+  {% endif %}
+</section>
+
+<!-- Barra de filtros parametrizados (estado por tabs + búsqueda por paciente) -->
+<section class="flex flex-wrap items-center justify-between gap-gutter-md">
+  <div role="tablist" aria-label="Filtrar por estado de cita" class="inline-flex flex-wrap items-center gap-gutter-xs bg-surface border border-outline-subtle p-gutter-xs rounded-full">
+    {% for est_val, est_label in [('ALL', 'Todas'), ('PENDIENTE', 'Pendientes'), ('ATENDIDA', 'Atendidas'), ('CANCELADA', 'Canceladas')] %}
+    <a href="{{ url_for('citas', estado=est_val, q=q) }}"
+       role="tab"
+       aria-selected="{{ 'true' if estado_activo == est_val else 'false' }}"
+       class="px-gutter-md py-gutter-xs rounded-full font-label text-label-sm transition-colors duration-state-change {{ 'bg-clinical-blue-tint text-on-clinical-blue-tint' if estado_activo == est_val else 'text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle' }}">
+      {{ est_label }}
+    </a>
+    {% endfor %}
+  </div>
+
+  <form method="get" action="{{ url_for('citas') }}" class="flex items-center gap-gutter-sm w-full sm:w-auto">
+    <input type="hidden" name="estado" value="{{ estado_activo }}">
+    <div class="relative w-full sm:w-72">
+      <span class="material-symbols-outlined text-[18px] text-on-surface-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+      <input type="search" name="q" value="{{ q }}" aria-label="Buscar por paciente" placeholder="Buscar por paciente..." class="w-full rounded border border-outline bg-surface pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-subtle focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+    </div>
+    <button type="submit" class="px-gutter-md py-gutter-sm min-h-10 rounded border border-outline bg-surface hover:bg-surface-subtle text-on-surface font-label text-label-sm">Buscar</button>
+  </form>
+</section>
+
+<!-- Tabla de citas filtrada automáticamente por RLS en PostgreSQL -->
+<article class="bg-surface border border-outline-subtle rounded-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-outline-subtle bg-canvas-bg">
+          <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-on-surface-muted">Fecha y Hora</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted">Paciente</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted">Tratamiento</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted">Diagnóstico Clínico</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted text-right">Costo Final (Bs.)</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted text-center">Estado</th>
+          {% if user_ctx and (user_ctx.es_admin or user_ctx.es_odontologo) %}
+          <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-on-surface-muted text-right">Acciones</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline-subtle">
+        {% for c in citas %}
+        <tr class="hover:bg-canvas-bg transition-colors duration-state-change">
+          <td class="px-gutter-lg py-gutter-md font-body text-body-sm text-on-surface-muted tabular-nums whitespace-nowrap">
+            {{ c.fecha_cita.strftime('%d/%m/%Y %H:%M') }}
+          </td>
+          <td class="px-gutter-md py-gutter-md font-label text-label-md text-on-surface whitespace-nowrap">
+            <a href="{{ url_for('ficha_paciente', paciente_id=c.paciente_id) }}" class="hover:text-clinical-blue transition-colors">{{ c.paciente_nombre }}</a>
+          </td>
+          <td class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface whitespace-nowrap">{{ c.tratamiento_nombre }}</td>
+          <td class="px-gutter-md py-gutter-md font-body text-body-sm text-on-surface-muted max-w-xs text-pretty">{{ c.diagnostico or 'Sin diagnóstico' }}</td>
+          <td class="px-gutter-md py-gutter-md font-mono text-mono-xs text-on-surface text-right tabular-nums whitespace-nowrap">{{ '%.2f'|format(c.costo_final) }}</td>
+          <td class="px-gutter-md py-gutter-md text-center whitespace-nowrap">
+            {% if c.estado == 'PENDIENTE' %}
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-clinical-blue-tint text-on-clinical-blue-tint font-label text-label-sm">PENDIENTE</span>
+            {% elif c.estado == 'ATENDIDA' %}
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-surface border border-success-border text-on-success-surface font-label text-label-sm">ATENDIDA</span>
+            {% else %}
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-surface-subtle text-on-surface-muted font-label text-label-sm">{{ c.estado }}</span>
+            {% endif %}
+          </td>
+          {% if user_ctx and (user_ctx.es_admin or user_ctx.es_odontologo) %}
+          <td class="px-gutter-lg py-gutter-md text-right whitespace-nowrap">
+            <button type="button"
+                    data-id="{{ c.id }}"
+                    data-paciente="{{ c.paciente_nombre }}"
+                    data-estado="{{ c.estado }}"
+                    data-diagnostico="{{ c.diagnostico or '' }}"
+                    data-costo="{{ '%.2f'|format(c.costo_final) }}"
+                    class="btn-editar-cita px-gutter-md py-gutter-xs rounded-sm border border-clinical-blue text-on-clinical-blue-tint hover:bg-clinical-blue-tint font-label text-label-sm transition-colors duration-state-change">
+              {{ 'Atender / Editar' if user_ctx.es_odontologo else 'Gestionar Cita' }}
+            </button>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-muted">
+            No se encontraron citas visibles con los filtros seleccionados.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</article>
+
+{% if user_ctx and (user_ctx.es_admin or user_ctx.es_odontologo) %}
+<!-- Modal: Agendar Nueva Cita -->
+<div id="create-cita-modal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-on-surface/40 backdrop-blur-[1px]">
+  <div class="w-full max-w-[500px] bg-surface border border-outline-subtle rounded-lg shadow-[0_20px_40px_-10px_rgba(15,23,42,0.16)] overflow-hidden">
+    <header class="px-gutter-lg py-gutter-md border-b border-outline-subtle flex items-center justify-between gap-gutter-md">
+      <h2 class="font-headline text-title-sm text-on-surface">Agendar Nueva Cita</h2>
+      <button type="button" onclick="cerrarModalCrearCita()" class="inline-flex items-center justify-center p-gutter-xs rounded-sm text-on-surface-subtle hover:text-on-surface hover:bg-surface-subtle">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <form id="create-cita-form" method="post" action="{{ url_for('crear_cita') }}" class="p-gutter-lg flex flex-col gap-gutter-md">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" id="create-cita-paciente-id" name="paciente_id" value="">
+
+      <div class="flex flex-col gap-gutter-xs relative">
+        <label for="buscar-paciente-cita" class="font-label text-label-md text-on-surface">Paciente</label>
+        <div class="relative">
+          <span class="material-symbols-outlined text-[18px] text-on-surface-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input id="buscar-paciente-cita" type="search" autocomplete="off" placeholder="Escribe el nombre del paciente..." class="w-full rounded border border-outline bg-surface pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-subtle focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+        </div>
+
+        <div id="paciente-seleccionado-badge" class="hidden items-center justify-between gap-gutter-sm rounded-sm bg-teal-tint border border-outline-subtle px-gutter-md py-gutter-xs">
+          <span class="font-label text-label-sm text-on-teal-tint">Seleccionado: <strong id="paciente-seleccionado-nombre"></strong></span>
+          <button type="button" id="limpiar-paciente-cita" class="font-label text-label-sm text-on-surface-muted hover:text-on-surface underline">Cambiar</button>
+        </div>
+        <p id="paciente-error-hint" class="hidden font-body text-body-sm text-on-error-surface">Selecciona un paciente de la lista.</p>
+
+        <div id="lista-pacientes-cita" class="hidden max-h-44 overflow-y-auto rounded border border-outline bg-surface shadow-md divide-y divide-outline-subtle">
+          {% for p in pacientes_select %}
+          <button type="button"
+                  data-id="{{ p.id }}"
+                  data-nombre="{{ p.nombre }}"
+                  data-odontologo-id="{{ p.odontologo_id }}"
+                  class="opcion-paciente-cita w-full text-left px-gutter-md py-gutter-sm hover:bg-clinical-blue-tint/50 flex items-center justify-between gap-gutter-sm transition-colors">
+            <span class="font-body text-body-md text-on-surface">{{ p.nombre }}</span>
+            {% if user_ctx.es_admin and p.odontologo_nombre %}
+            <span class="font-label text-label-sm text-on-surface-muted">{{ p.odontologo_nombre }}</span>
+            {% endif %}
+          </button>
+          {% endfor %}
+          <div id="sin-resultados-paciente" class="hidden px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface-muted text-center">
+            No se encontraron pacientes con ese nombre.
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface">Odontólogo</span>
+          {% if user_ctx.es_admin %}
+          <select id="create-cita-odontologo" name="odontologo_id" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+            {% for med in odontologos_select %}
+            <option value="{{ med.id }}">{{ med.nombre }}</option>
+            {% endfor %}
+          </select>
+          {% else %}
+          <input type="hidden" name="odontologo_id" value="{{ user_ctx.personal_id }}">
+          <div class="w-full rounded border border-outline-subtle bg-surface-subtle px-gutter-md py-gutter-sm font-body text-body-md text-on-surface-muted">
+            {{ user_ctx.nombre_mostrar }}
+          </div>
+          {% endif %}
+        </div>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface">Tratamiento</span>
+          <select id="create-cita-tratamiento" name="tratamiento_id" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+            {% for t in tratamientos_select %}
+            <option value="{{ t.id }}" data-costo="{{ '%.2f'|format(t.costo) }}">{{ t.nombre }} (Bs. {{ '%.2f'|format(t.costo) }})</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs sm:col-span-2">
+          <span class="font-label text-label-md text-on-surface">Fecha y Hora</span>
+          <input id="create-cita-fecha" type="datetime-local" name="fecha_cita" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface">Costo (Bs.)</span>
+          <input id="create-cita-costo" type="number" step="0.01" name="costo_final" value="{{ ('%.2f'|format(tratamientos_select[0].costo)) if tratamientos_select else '120.00' }}" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-mono text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+        </label>
+      </div>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-on-surface">Motivo / Diagnóstico inicial</span>
+        <textarea name="diagnostico" rows="2" placeholder="Evaluación clínica inicial..." class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none"></textarea>
+      </label>
+
+      <input type="hidden" name="estado" value="PENDIENTE">
+
+      <footer class="pt-gutter-sm flex items-center justify-end gap-gutter-sm">
+        <button type="button" onclick="cerrarModalCrearCita()" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded border border-outline bg-surface hover:bg-surface-subtle text-on-surface font-label text-label-md">Cancelar</button>
+        <button type="submit" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md">Agendar Cita</button>
+      </footer>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Atender / Editar Cita (dispara trigger de auditoría en vivo) -->
+<div id="edit-cita-modal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-on-surface/40 backdrop-blur-[1px]">
+  <div class="w-full max-w-[480px] bg-surface border border-outline-subtle rounded-lg shadow-[0_20px_40px_-10px_rgba(15,23,42,0.16)] overflow-hidden">
+    <header class="px-gutter-lg py-gutter-md border-b border-outline-subtle flex items-center justify-between gap-gutter-md">
+      <h2 id="edit-cita-title" class="font-headline text-title-sm text-on-surface">Atender / Editar Cita</h2>
+      <button type="button" onclick="cerrarModalEditarCita()" class="inline-flex items-center justify-center p-gutter-xs rounded-sm text-on-surface-subtle hover:text-on-surface hover:bg-surface-subtle">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <form id="edit-cita-form" method="post" action="#" class="p-gutter-lg flex flex-col gap-gutter-md">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface">Estado</span>
+          <select id="edit-cita-estado" name="estado" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+            <option value="PENDIENTE">PENDIENTE</option>
+            <option value="ATENDIDA">ATENDIDA</option>
+            <option value="CANCELADA">CANCELADA</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface">Costo Final (Bs.)</span>
+          <input id="edit-cita-costo" type="number" step="0.01" name="costo_final" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-mono text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+        </label>
+      </div>
+
+      {% if user_ctx.es_odontologo %}
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-on-surface">Diagnóstico Clínico</span>
+        <textarea id="edit-cita-diagnostico" name="diagnostico" rows="3" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none"></textarea>
+      </label>
+      {% else %}
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-on-surface-muted">Diagnóstico Clínico (solo lectura para administración)</span>
+        <p id="edit-cita-diagnostico-readonly" class="w-full rounded border border-outline-subtle bg-surface-subtle px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface-muted min-h-[56px]"></p>
+      </div>
+      {% endif %}
+
+      <footer class="pt-gutter-sm flex items-center justify-end gap-gutter-sm">
+        <button type="button" onclick="cerrarModalEditarCita()" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded border border-outline bg-surface hover:bg-surface-subtle text-on-surface font-label text-label-md">Cancelar</button>
+        <button type="submit" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md">
+          {{ 'Guardar Evolución' if user_ctx.es_odontologo else 'Actualizar Cita' }}
+        </button>
+      </footer>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if user_ctx and (user_ctx.es_admin or user_ctx.es_odontologo) %}
+<script>
+  (function () {
+    var openBtn = document.getElementById('open-cita-modal-btn');
+    var createModal = document.getElementById('create-cita-modal');
+    var tratSelect = document.getElementById('create-cita-tratamiento');
+    var costoInput = document.getElementById('create-cita-costo');
+    var fechaInput = document.getElementById('create-cita-fecha');
+
+    if (fechaInput && !fechaInput.value) {
+      var now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      fechaInput.value = now.toISOString().slice(0, 16);
+    }
+
+    if (tratSelect && costoInput) {
+      tratSelect.addEventListener('change', function () {
+        var opt = tratSelect.options[tratSelect.selectedIndex];
+        if (opt && opt.dataset.costo) costoInput.value = opt.dataset.costo;
+      });
+    }
+
+    if (openBtn && createModal) {
+      openBtn.addEventListener('click', function () {
+        createModal.classList.remove('hidden');
+      });
+    }
+
+    var searchInput = document.getElementById('buscar-paciente-cita');
+    var hiddenPacId = document.getElementById('create-cita-paciente-id');
+    var listaPac = document.getElementById('lista-pacientes-cita');
+    var badgeSel = document.getElementById('paciente-seleccionado-badge');
+    var badgeNom = document.getElementById('paciente-seleccionado-nombre');
+    var clearPacBtn = document.getElementById('limpiar-paciente-cita');
+    var errorHint = document.getElementById('paciente-error-hint');
+    var sinResPac = document.getElementById('sin-resultados-paciente');
+    var odontoSelect = document.getElementById('create-cita-odontologo');
+    var createForm = document.getElementById('create-cita-form');
+    var opcionesPac = document.querySelectorAll('.opcion-paciente-cita');
+
+    function filtrarPacientesModal() {
+      if (!searchInput || !listaPac) return;
+      var q = searchInput.value.trim().toLowerCase();
+      var visibles = 0;
+      opcionesPac.forEach(function (opt) {
+        var nombre = (opt.dataset.nombre || '').toLowerCase();
+        var match = !q || nombre.indexOf(q) !== -1;
+        opt.classList.toggle('hidden', !match);
+        if (match) visibles += 1;
+      });
+      if (sinResPac) sinResPac.classList.toggle('hidden', visibles > 0);
+      listaPac.classList.remove('hidden');
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('focus', filtrarPacientesModal);
+      searchInput.addEventListener('input', function () {
+        if (hiddenPacId) hiddenPacId.value = '';
+        if (badgeSel) {
+          badgeSel.classList.add('hidden');
+          badgeSel.classList.remove('flex');
+        }
+        if (errorHint) errorHint.classList.add('hidden');
+        filtrarPacientesModal();
+      });
+    }
+
+    opcionesPac.forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        if (hiddenPacId) hiddenPacId.value = opt.dataset.id || '';
+        if (searchInput) searchInput.value = opt.dataset.nombre || '';
+        if (badgeNom) badgeNom.textContent = opt.dataset.nombre || '';
+        if (badgeSel) {
+          badgeSel.classList.remove('hidden');
+          badgeSel.classList.add('flex');
+        }
+        if (errorHint) errorHint.classList.add('hidden');
+        if (listaPac) listaPac.classList.add('hidden');
+        if (odontoSelect && opt.dataset.odontologoId) {
+          odontoSelect.value = opt.dataset.odontologoId;
+        }
+      });
+    });
+
+    if (clearPacBtn) {
+      clearPacBtn.addEventListener('click', function () {
+        if (hiddenPacId) hiddenPacId.value = '';
+        if (searchInput) {
+          searchInput.value = '';
+          searchInput.focus();
+        }
+        if (badgeSel) {
+          badgeSel.classList.add('hidden');
+          badgeSel.classList.remove('flex');
+        }
+        filtrarPacientesModal();
+      });
+    }
+
+    if (createForm) {
+      createForm.addEventListener('submit', function (ev) {
+        if (!hiddenPacId || !hiddenPacId.value) {
+          ev.preventDefault();
+          if (errorHint) errorHint.classList.remove('hidden');
+          if (searchInput) searchInput.focus();
+          filtrarPacientesModal();
+        }
+      });
+    }
+
+    document.querySelectorAll('.btn-editar-cita').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.getElementById('edit-cita-form').action = '/citas/' + btn.dataset.id + '/editar';
+        document.getElementById('edit-cita-title').textContent =
+          'Cita #' + btn.dataset.id + ' — ' + (btn.dataset.paciente || '');
+        document.getElementById('edit-cita-estado').value = btn.dataset.estado || 'PENDIENTE';
+        var diagInput = document.getElementById('edit-cita-diagnostico');
+        var diagReadonly = document.getElementById('edit-cita-diagnostico-readonly');
+        if (diagInput) diagInput.value = btn.dataset.diagnostico || '';
+        if (diagReadonly) diagReadonly.textContent = btn.dataset.diagnostico || 'Sin diagnóstico registrado.';
+        document.getElementById('edit-cita-costo').value = btn.dataset.costo || '0.00';
+        document.getElementById('edit-cita-modal').classList.remove('hidden');
+      });
+    });
+
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') {
+        cerrarModalCrearCita();
+        cerrarModalEditarCita();
+      }
+    });
+
+    if (new URLSearchParams(window.location.search).get('nuevo') === '1' && createModal) {
+      createModal.classList.remove('hidden');
+    }
+  })();
+
+  function cerrarModalCrearCita() {
+    var m = document.getElementById('create-cita-modal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function cerrarModalEditarCita() {
+    var m = document.getElementById('edit-cita-modal');
+    if (m) m.classList.add('hidden');
+  }
+</script>
+{% endif %}
+{% endblock %}

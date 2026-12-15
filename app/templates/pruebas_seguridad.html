@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}CreaDent — Centro de Pruebas de Seguridad{% endblock %}
+
+{% block content %}
+<section class="flex flex-wrap items-center justify-between gap-gutter-md">
+  <div class="flex flex-col gap-gutter-xs">
+    <h1 class="font-headline text-headline-md text-on-surface">Centro de Pruebas de Seguridad (PostgreSQL)</h1>
+    <p class="font-body text-body-md text-on-surface-muted text-pretty">
+      Catálogo cerrado de órdenes ejecutadas directamente con el rol real de su sesión (<code class="font-mono text-mono-xs">{{ user_ctx.usuario_bd }}</code>).
+    </p>
+  </div>
+
+  <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-teal-badge text-on-teal-tint font-label text-label-sm">
+    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">shield_lock</span>
+    <span>Regla de Oro · Defensa en el Motor</span>
+  </span>
+</section>
+
+{% if resultado %}
+<article class="bg-surface border {{ 'border-success-border' if resultado.exito else 'border-error-border' }} rounded-lg p-gutter-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] flex flex-col gap-gutter-md">
+  <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+    <h2 class="font-headline text-title-sm text-on-surface">Resultado: {{ resultado.titulo }}</h2>
+    <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm {{ 'bg-success-surface text-on-success-surface' if resultado.exito else 'bg-error-surface text-on-error-surface' }}">
+      {{ 'PERMITIDO POR BD' if resultado.exito else 'BLOQUEADO POR POSTGRESQL' }}
+    </span>
+  </header>
+
+  <div>
+    <p class="font-label text-label-sm text-on-surface-muted mb-1">SQL ejecutado:</p>
+    <code class="block rounded-sm bg-canvas-bg border border-outline-subtle px-gutter-md py-gutter-sm font-mono text-mono-xs text-on-surface">{{ resultado.sql }}</code>
+  </div>
+
+  <p class="font-body text-body-md {{ 'text-on-success-surface' if resultado.exito else 'text-on-error-surface' }}">
+    {{ resultado.mensaje }} <span class="font-mono text-mono-xs">({{ resultado.detalle }})</span>
+  </p>
+
+  {% if resultado.filas %}
+  <div class="overflow-x-auto border border-outline-subtle rounded-sm">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-outline-subtle bg-canvas-bg">
+          {% for col in resultado.columnas %}
+          <th class="px-gutter-md py-gutter-xs font-label text-label-sm text-on-surface-muted">{{ col }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline-subtle">
+        {% for row in resultado.filas %}
+        <tr>
+          {% for cell in row %}
+          <td class="px-gutter-md py-gutter-xs font-mono text-mono-xs text-on-surface">{{ cell }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</article>
+{% endif %}
+
+<section class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+  {% for key, item in ordenes.items() %}
+  <article class="bg-surface border border-outline-subtle rounded-lg p-gutter-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] flex flex-col justify-between gap-gutter-md">
+    <div class="flex flex-col gap-gutter-xs">
+      <h2 class="font-headline text-title-sm text-on-surface">{{ item.titulo }}</h2>
+      <p class="font-body text-body-sm text-on-surface-muted">{{ item.descripcion }}</p>
+      <code class="mt-2 block rounded-sm bg-canvas-bg border border-outline-subtle px-gutter-sm py-gutter-xs font-mono text-mono-xs text-on-surface break-all">{{ item.sql }}</code>
+      <p class="font-body text-body-sm text-on-surface-subtle mt-1">Esperado: {{ item.esperado }}</p>
+    </div>
+
+    <form method="post" action="{{ url_for('pruebas') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="orden_id" value="{{ key }}">
+      <button type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm border border-error-border bg-error-surface hover:bg-error-border/40 text-on-error-surface font-label text-label-md px-gutter-md py-gutter-sm rounded transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">security</span>
+        <span>Probar contra PostgreSQL</span>
+      </button>
+    </form>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

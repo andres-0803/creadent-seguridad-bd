@@ -81,10 +81,11 @@ SELECT *
 FROM odonto.boveda_clinica;
 
 -- ----------------------------------------------------------------------------
--- PRUEBA 9: Intento de invocar la función de descifrado de bóveda
--- Esperado: ERROR [42501]: permission denied for function ver_antecedente
+-- PRUEBA 9: Intento de descifrar la bóveda de un paciente ajeno (de dra_lopez)
+-- Nota: admin_clinica y auditor también reciben 42501 por secreto médico.
+-- Esperado: ERROR [42501]: Acceso denegado: solo el odontólogo asignado puede descifrar antecedentes de este paciente.
 -- ----------------------------------------------------------------------------
-SELECT odonto.ver_antecedente(1);
+SELECT odonto.ver_antecedente(61);
 
 -- ----------------------------------------------------------------------------
 -- PRUEBA 10: Intento de borrar la evidencia (auditoria)

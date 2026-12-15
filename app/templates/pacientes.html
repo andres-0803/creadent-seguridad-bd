@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}CreaDent — Directorio de Pacientes{% endblock %}
+
+{% block content %}
+<!-- Encabezado + badge de conteo real -->
+<section class="flex flex-wrap items-center gap-gutter-md">
+  <h1 class="font-headline text-headline-md text-on-surface">Directorio de Pacientes</h1>
+  <span class="inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-teal-badge text-on-teal-tint font-label text-label-sm">
+    {{ pacientes|length }} {{ 'pacientes asignados' if user_ctx.es_odontologo else 'pacientes visibles' }}
+  </span>
+</section>
+
+<!-- Barra de búsqueda parametrizada + botón Registrar -->
+<section class="flex flex-wrap items-center justify-between gap-gutter-md">
+  <form method="get" action="{{ url_for('pacientes') }}" class="flex items-center gap-gutter-sm w-full md:w-auto flex-1 max-w-lg">
+    <div class="relative flex-1">
+      <span class="material-symbols-outlined text-[18px] text-on-surface-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+      <input type="search" name="q" value="{{ q }}" aria-label="Buscar paciente por nombre o CI" placeholder="Buscar por nombre o CI..." class="w-full rounded border border-outline bg-surface pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-subtle focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none transition-colors duration-state-change">
+    </div>
+    <button type="submit" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm min-h-10 rounded border border-outline bg-surface hover:bg-surface-subtle text-on-surface font-label text-label-md transition-colors duration-state-change">
+      <span>Buscar</span>
+    </button>
+    {% if q %}
+    <a href="{{ url_for('pacientes') }}" class="inline-flex items-center justify-center px-gutter-sm py-gutter-sm min-h-10 rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm">Limpiar</a>
+    {% endif %}
+  </form>
+
+  {% if user_ctx and user_ctx.es_admin %}
+  <button id="open-patient-modal-btn" type="button" class="inline-flex items-center justify-center gap-gutter-sm bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md px-gutter-lg py-gutter-sm min-h-10 rounded transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-blue focus-visible:ring-offset-2">
+    <span>+ Registrar Paciente</span>
+  </button>
+  {% endif %}
+</section>
+
+<!-- Tabla alimentada 100% desde odonto.v_pacientes (enmascaramiento y RLS del motor) -->
+<article class="bg-surface border border-outline-subtle rounded-lg shadow-[0_10px_25px_-5px_rgba(15,23,42,0.05),0_4px_10px_-6px_rgba(15,23,42,0.03)] overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-outline-subtle bg-canvas-bg">
+          <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-on-surface-muted">ID</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted">Nombre</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted">CI</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted">Teléfono</th>
+          <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-muted">Correo Electrónico</th>
+          <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-on-surface-muted text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline-subtle">
+        {% for p in pacientes %}
+        <tr class="hover:bg-canvas-bg transition-colors duration-state-change">
+          <td class="px-gutter-lg py-gutter-md font-mono text-mono-xs text-on-surface-muted tabular-nums">{{ p.id }}</td>
+          <td class="px-gutter-md py-gutter-md font-label text-label-md text-on-surface">{{ p.nombre }}</td>
+          <td class="px-gutter-md py-gutter-md font-mono text-mono-xs text-on-surface-muted tabular-nums">{{ p.ci }}</td>
+          <td class="px-gutter-md py-gutter-md font-mono text-mono-xs text-on-surface-muted tabular-nums">{{ p.telefono }}</td>
+          <td class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface-muted">{{ p.email }}</td>
+          <td class="px-gutter-lg py-gutter-md text-right whitespace-nowrap">
+            <div class="inline-flex items-center justify-end gap-gutter-sm">
+              <a href="{{ url_for('ficha_paciente', paciente_id=p.id) }}" class="px-gutter-md py-gutter-xs rounded-sm border border-clinical-blue text-on-clinical-blue-tint hover:bg-clinical-blue-tint font-label text-label-sm transition-colors duration-state-change">
+                Ver Ficha
+              </a>
+              {% if user_ctx and user_ctx.es_admin %}
+              <button type="button"
+                      data-id="{{ p.id }}"
+                      data-nombre="{{ p.nombre }}"
+                      data-telefono="{{ p.telefono }}"
+                      data-email="{{ p.email }}"
+                      class="btn-editar-paciente px-gutter-md py-gutter-xs rounded-sm border border-outline text-on-surface hover:bg-surface-subtle font-label text-label-sm transition-colors duration-state-change">
+                Editar
+              </button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-muted">
+            No se encontraron pacientes que coincidan con el criterio.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</article>
+
+{% if user_ctx and user_ctx.es_admin %}
+<!-- Modal: Registrar Nuevo Paciente -->
+<div id="register-patient-backdrop" class="hidden fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-[1px]"></div>
+<div id="register-patient-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-gutter-md">
+  <div class="w-full max-w-[460px] bg-surface border border-outline-subtle rounded-lg shadow-[0_20px_40px_-10px_rgba(15,23,42,0.16)] overflow-hidden">
+    <header class="px-gutter-lg py-gutter-md border-b border-outline-subtle flex items-center justify-between gap-gutter-md">
+      <h2 id="modal-title" class="font-headline text-title-sm text-on-surface">Registrar Nuevo Paciente</h2>
+      <button id="close-modal-icon-btn" type="button" aria-label="Cerrar modal" class="inline-flex items-center justify-center p-gutter-xs rounded-sm text-on-surface-subtle hover:text-on-surface hover:bg-surface-subtle">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <form method="post" action="{{ url_for('crear_paciente') }}" class="p-gutter-lg flex flex-col gap-gutter-md">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <label class="flex flex-col gap-gutter-xs w-full">
+        <span class="font-label text-label-md text-on-surface">Nombre completo</span>
+        <input type="text" name="nombre" required placeholder="ej. Valeria Apaza Mamani" class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-subtle focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs w-full">
+        <span class="font-label text-label-md text-on-surface">Cédula de Identidad (CI)</span>
+        <input type="text" name="ci" required placeholder="ej. 6842012 LP" class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-subtle focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs w-full">
+        <span class="font-label text-label-md text-on-surface">Teléfono</span>
+        <input type="tel" name="telefono" required placeholder="ej. 71544567" class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-subtle focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs w-full">
+        <span class="font-label text-label-md text-on-surface">Correo electrónico</span>
+        <input type="email" name="email" required placeholder="ej. valeria@creadent.bo" class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-subtle focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs w-full">
+        <span class="font-label text-label-md text-on-surface">Odontólogo asignado</span>
+        <select name="odontologo_id" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+          {% for med in odontologos %}
+          <option value="{{ med.id }}" {% if user_ctx.personal_id == med.id %}selected{% endif %}>{{ med.nombre }} ({{ med.especialidad }})</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <footer class="pt-gutter-sm flex items-center justify-end gap-gutter-sm">
+        <button id="cancel-modal-btn" type="button" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded border border-outline bg-surface hover:bg-surface-subtle text-on-surface font-label text-label-md">Cancelar</button>
+        <button type="submit" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md">Guardar Paciente</button>
+      </footer>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Editar Contacto del Paciente -->
+<div id="edit-patient-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-on-surface/40 backdrop-blur-[1px]">
+  <div class="w-full max-w-[460px] bg-surface border border-outline-subtle rounded-lg shadow-[0_20px_40px_-10px_rgba(15,23,42,0.16)] overflow-hidden">
+    <header class="px-gutter-lg py-gutter-md border-b border-outline-subtle flex items-center justify-between gap-gutter-md">
+      <h2 id="edit-modal-title" class="font-headline text-title-sm text-on-surface">Editar Paciente</h2>
+      <button type="button" onclick="cerrarModalEditarPaciente()" aria-label="Cerrar modal" class="inline-flex items-center justify-center p-gutter-xs rounded-sm text-on-surface-subtle hover:text-on-surface hover:bg-surface-subtle">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <form id="edit-patient-form" method="post" action="#" class="p-gutter-lg flex flex-col gap-gutter-md">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="origen" value="directorio">
+
+      <label class="flex flex-col gap-gutter-xs w-full">
+        <span class="font-label text-label-md text-on-surface">Nombre completo</span>
+        <input id="edit-nombre" type="text" name="nombre" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs w-full">
+        <span class="font-label text-label-md text-on-surface">Teléfono</span>
+        <input id="edit-telefono" type="tel" name="telefono" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs w-full">
+        <span class="font-label text-label-md text-on-surface">Correo electrónico</span>
+        <input id="edit-email" type="email" name="email" required class="w-full rounded border border-outline bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-clinical-blue focus:ring-2 focus:ring-clinical-blue-tint focus:outline-none">
+      </label>
+
+      <footer class="pt-gutter-sm flex items-center justify-end gap-gutter-sm">
+        <button type="button" onclick="cerrarModalEditarPaciente()" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded border border-outline bg-surface hover:bg-surface-subtle text-on-surface font-label text-label-md">Cancelar</button>
+        <button type="submit" class="px-gutter-lg py-gutter-sm min-h-[40px] rounded bg-clinical-blue hover:bg-clinical-blue-hover text-text-inverse font-label text-label-md">Guardar Cambios</button>
+      </footer>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if user_ctx and user_ctx.es_admin %}
+<script>
+  (function () {
+    var modal = document.getElementById('register-patient-modal');
+    var backdrop = document.getElementById('register-patient-backdrop');
+    var openBtn = document.getElementById('open-patient-modal-btn');
+    var closeIconBtn = document.getElementById('close-modal-icon-btn');
+    var cancelBtn = document.getElementById('cancel-modal-btn');
+
+    function closeRegister() {
+      if (modal) modal.classList.add('hidden');
+      if (backdrop) backdrop.classList.add('hidden');
+    }
+    function openRegister() {
+      if (modal) modal.classList.remove('hidden');
+      if (backdrop) backdrop.classList.remove('hidden');
+    }
+
+    if (openBtn) openBtn.addEventListener('click', openRegister);
+    if (closeIconBtn) closeIconBtn.addEventListener('click', closeRegister);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeRegister);
+
+    document.querySelectorAll('.btn-editar-paciente').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var form = document.getElementById('edit-patient-form');
+        form.action = '/pacientes/' + btn.dataset.id + '/editar';
+        document.getElementById('edit-nombre').value = btn.dataset.nombre || '';
+        document.getElementById('edit-telefono').value = btn.dataset.telefono || '';
+        document.getElementById('edit-email').value = btn.dataset.email || '';
+        document.getElementById('edit-patient-modal').classList.remove('hidden');
+      });
+    });
+
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') {
+        closeRegister();
+        cerrarModalEditarPaciente();
+      }
+    });
+
+    if (new URLSearchParams(window.location.search).get('nuevo') === '1') {
+      openRegister();
+    }
+  })();
+
+  function cerrarModalEditarPaciente() {
+    var m = document.getElementById('edit-patient-modal');
+    if (m) m.classList.add('hidden');
+  }
+</script>
+{% endif %}
+{% endblock %}
